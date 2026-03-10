@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Products | Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --primary: #0ea5e9; --dark: #0f172a; --bg: #f8fafc; --surface: #ffffff; --border: #e2e8f0; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); margin: 0; padding: 15px; padding-bottom: 50px; color: var(--dark); }
+        .top-bar { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
+        .back-btn { font-size: 20px; color: var(--dark); cursor: pointer; text-decoration: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: white; border-radius: 50%; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .card { background: var(--surface); padding: 20px; border-radius: 24px; border: 1px solid var(--border); margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        h3 { margin-top: 0; font-size: 18px; color: var(--dark); margin-bottom: 15px; }
+        input, textarea, select { width: 100%; padding: 12px; margin: 8px 0; border: 1.5px solid var(--border); border-radius: 12px; outline: none; box-sizing: border-box; font-family: inherit; transition: 0.3s; }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.1); }
+        .btn-main { background: var(--dark); color: white; border: none; padding: 15px; width: 100%; border-radius: 14px; font-weight: 700; cursor: pointer; font-size: 15px; transition: 0.3s; }
+        
+        .color-input-wrapper { position: relative; display: flex; align-items: center; width: 100%; }
+        #color-preview { width: 25px; height: 25px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 5px rgba(0,0,0,0.2); position: absolute; right: 10px; background: #ccc; transition: 0.3s; }
+
+        .p-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: white; border-radius: 16px; margin-bottom: 10px; border: 1px solid var(--border); }
+        .p-item img { width: 55px; height: 55px; border-radius: 12px; object-fit: cover; background: #f1f5f9; }
+        .p-info { flex: 1; }
+        .p-info b { font-size: 14px; display: block; }
+        .p-info small { color: var(--primary); font-weight: 700; }
+        .p-info span { font-size: 10px; color: #64748b; display: block; margin-top: 2px; }
+        .action-btns { display: flex; gap: 8px; }
+        .action-btn { border: none; width: 36px; height: 36px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .btn-edit { background: #e0f2fe; color: #0ea5e9; }
+        .btn-del { background: #fee2e2; color: #ef4444; }
+        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--dark); color: white; padding: 12px 25px; border-radius: 30px; display: none; z-index: 2000; box-shadow: 0 10px 20px rgba(0,0,0,0.1); font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <a href="admin.html" class="back-btn"><i class="fa fa-arrow-left"></i></a>
+        <h2 style="margin:0; font-size: 18px; font-weight: 700;">Manage Inventory</h2>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <div class="card">
+        <h3 id="form-title">🚀 Add New Product</h3>
+        <input type="hidden" id="edit-id"> 
+        
+        <input type="text" id="p-name" placeholder="Product Name">
+        
+        <div style="display: flex; gap: 10px;">
+            <select id="p-main-category" onchange="window.updateSubCats()">
+                <option value="" disabled selected>Main Category</option>
+                <option value="Sports">Sports</option>
+                <option value="Electronics">Electronics</option>
+                <option value="Fashion">Fashion</option>
+            </select>
+            <select id="p-category"><option value="" disabled selected>Sub-Category</option></select>
+        </div>
+        
+        <div style="display: flex; gap: 10px;">
+            <input type="number" id="p-price" placeholder="Price (৳)">
+            <input type="number" id="p-stock" placeholder="Stock Qty">
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="p-sizes" placeholder="Sizes (যেমন: M, L, XL)">
+            <div class="color-input-wrapper">
+                <input type="text" id="p-colors" placeholder="Color (Red, Blue, #000)" oninput="updateColorPreview(this.value)">
+                <div id="color-preview"></div>
+            </div>
+        </div>
+        
+        <input type="text" id="p-img" placeholder="Paste Image Direct Link (PostImages/ImgBB)">
+
+        <textarea id="p-desc" placeholder="Brief description..." rows="2"></textarea>
+        
+        <button class="btn-main" id="uploadBtn">Publish Product</button>
+        <button class="btn-main" id="updateBtn" style="display:none; background: #6366f1;">Update Product</button>
+    </div>
+
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h3 style="margin:0;">📦 Inventory List</h3>
+            <span id="product-count" style="font-size: 12px; font-weight: 700; color: var(--primary);">0 Items</span>
+        </div>
+        <div id="admin-product-list">Loading...</div>
+    </div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getDatabase, ref, onValue, push, remove, update, get } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCu8lgGs3Q-qLeedhngQAVXtt8BHOAlWDg",
+        authDomain: "ms-sp-97f78.firebaseapp.com",
+        databaseURL: "https://ms-sp-97f78-default-rtdb.firebaseio.com",
+        projectId: "ms-sp-97f78",
+        storageBucket: "ms-sp-97f78.appspot.com",
+        appId: "1:880638162029:web:b99af5b5518b3e16a13b64"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const auth = getAuth(app);
+
+    window.updateColorPreview = (val) => {
+        const preview = document.getElementById('color-preview');
+        preview.style.backgroundColor = val;
+    };
+
+    onAuthStateChanged(auth, (user) => {
+        if (!user) { console.log("Not logged in"); }
+    });
+
+    function showToast(msg) { 
+        const t = document.getElementById('toast'); 
+        t.innerText = msg; t.style.display='block'; 
+        setTimeout(()=>t.style.display='none', 3000); 
+    }
+
+    window.updateSubCats = () => {
+        const main = document.getElementById('p-main-category').value;
+        const sub = document.getElementById('p-category');
+        const options = { 'Sports':['Jersey','Boots', 'Equipment'], 'Electronics':['Gadget','Mobile', 'Accessories'], 'Fashion':['Men','Women', 'Shoes'] };
+        sub.innerHTML = '<option value="" disabled selected>Sub-Category</option>';
+        if(options[main]) options[main].forEach(s => sub.innerHTML += `<option value="${s}">${s}</option>`);
+    };
+
+    onValue(ref(db, 'products'), (snap) => {
+        const list = document.getElementById('admin-product-list');
+        const countBox = document.getElementById('product-count');
+        list.innerHTML = "";
+        if(snap.exists()){
+            let count = 0;
+            snap.forEach(c => {
+                count++;
+                const p = c.val();
+                list.innerHTML += `
+                    <div class="p-item">
+                        <img src="${p.img}" onerror="this.src='https://via.placeholder.com/60'">
+                        <div class="p-info">
+                            <b>${p.name}</b>
+                            <small>৳ ${p.price}</small>
+                            <span>${p.sizes ? 'Size: '+p.sizes : ''} ${p.colors ? '| Color: '+p.colors : ''}</span>
+                        </div>
+                        <div class="action-btns">
+                            <button class="action-btn btn-edit" onclick="window.editProduct('${c.key}')"><i class="fa fa-pen"></i></button>
+                            <button class="action-btn btn-del" onclick="window.deleteItem('${c.key}')"><i class="fa fa-trash"></i></button>
+                        </div>
+                    </div>`;
+            });
+            countBox.innerText = count + " Items";
+        } else { list.innerHTML = "No products found."; countBox.innerText = "0 Items"; }
+    });
+
+    function getValidData() {
+        const name = document.getElementById('p-name').value.trim();
+        const price = document.getElementById('p-price').value;
+        const img = document.getElementById('p-img').value.trim();
+        const sizes = document.getElementById('p-sizes').value.trim();
+        const colors = document.getElementById('p-colors').value.trim();
+
+        if(!name || !price || !img) { alert("সব তথ্য এবং ছবির লিঙ্ক দিন!"); return null; }
+
+        const data = {
+            name,
+            category: document.getElementById('p-main-category').value,
+            subCategory: document.getElementById('p-category').value || "General",
+            price: parseInt(price),
+            stock: parseInt(document.getElementById('p-stock').value) || 0,
+            img: img,
+            description: document.getElementById('p-desc').value.trim() || ""
+        };
+
+        if(sizes) data.sizes = sizes;
+        if(colors) data.colors = colors;
+        return data;
+    }
+
+    document.getElementById('uploadBtn').onclick = function() {
+        const data = getValidData();
+        if(!data) return;
+        push(ref(db, 'products'), data)
+            .then(() => { showToast("Product Added!"); resetForm(); })
+            .catch(err => alert("Error: " + err.message));
+    };
+
+    window.editProduct = (id) => {
+        get(ref(db, 'products/' + id)).then(s => {
+            if(s.exists()){
+                const p = s.val();
+                document.getElementById('edit-id').value = id;
+                document.getElementById('p-name').value = p.name;
+                document.getElementById('p-main-category').value = p.category;
+                window.updateSubCats(); 
+                document.getElementById('p-category').value = p.subCategory;
+                document.getElementById('p-price').value = p.price;
+                document.getElementById('p-stock').value = p.stock || 0;
+                document.getElementById('p-sizes').value = p.sizes || "";
+                document.getElementById('p-colors').value = p.colors || "";
+                window.updateColorPreview(p.colors || "");
+                document.getElementById('p-img').value = p.img;
+                document.getElementById('p-desc').value = p.description || "";
+                
+                document.getElementById('form-title').innerText = "📝 Update Product";
+                document.getElementById('uploadBtn').style.display = 'none';
+                document.getElementById('updateBtn').style.display = 'block';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        });
+    };
+
+    document.getElementById('updateBtn').onclick = function() {
+        const id = document.getElementById('edit-id').value;
+        const data = getValidData();
+        if(id && data) {
+            update(ref(db, 'products/' + id), data)
+                .then(() => { showToast("Updated Successfully!"); resetForm(); })
+                .catch(err => alert("Error: " + err.message));
+        }
+    };
+
+    window.deleteItem = (id) => { 
+        if(confirm("আপনি কি নিশ্চিতভাবে ডিলিট করতে চান?")) {
+            remove(ref(db, 'products/'+id))
+                .then(() => showToast("Removed!"))
+                .catch(err => alert("Error: " + err.message));
+        }
+    };
+
+    function resetForm() {
+        document.getElementById('edit-id').value = "";
+        document.getElementById('p-name').value = "";
+        document.getElementById('p-price').value = "";
+        document.getElementById('p-stock').value = "";
+        document.getElementById('p-sizes').value = "";
+        document.getElementById('p-colors').value = "";
+        document.getElementById('color-preview').style.backgroundColor = "#ccc";
+        document.getElementById('p-img').value = "";
+        document.getElementById('p-desc').value = "";
+        document.getElementById('form-title').innerText = "🚀 Add New Product";
+        document.getElementById('uploadBtn').style.display = 'block';
+        document.getElementById('updateBtn').style.display = 'none';
+    }
+</script>
+</body>
+</html>
